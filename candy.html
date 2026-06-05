@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Candy Catcher Game</title>
+    <style>
+        body {
+            text-align: center;
+            background-color: #fce4ec;
+        }
+        canvas {
+            background: #fff;
+            border: 3px solid #e91e8c;
+            border-radius: 8px;
+            display: block;
+            margin: 0 auto;
+        }
+        #game-container {
+            position: relative;
+            display: inline-block;
+        }
+        #overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0;
+            width: 400px; height: 400px;
+            background: rgba(252, 228, 236, 0.93);
+            border-radius: 8px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+        }
+        #overlay.show {
+            display: flex;
+        }
+        #overlay h2 {
+            font-size: 2rem;
+            margin: 0;
+            color: #c2185b;
+        }
+        #overlay p {
+            font-size: 1.2rem;
+            margin: 0;
+            color: #333;
+        }
+        #restart-btn {
+            padding: 12px 32px;
+            font-size: 1.1rem;
+            background: #e91e8c;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 12px rgba(233,30,140,0.4);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        #restart-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 18px rgba(233,30,140,0.5);
+        }
+        #restart-btn:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body>
+
+<h2>🍬 Candy Catcher Game 🍬</h2>
+<p>Use ⬅️ ➡️ arrow keys to move</p>
+
+<div id="game-container">
+    <canvas id="game" width="400" height="400"></canvas>
+    <div id="overlay">
+        <h2>🍬 GAME OVER 🍬</h2>
+        <p id="final-score">Score: 0</p>
+        <button id="restart-btn">▶ Play Again</button>
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const overlay = document.getElementById("overlay");
+const finalScoreEl = document.getElementById("final-score");
+const restartBtn = document.getElementById("restart-btn");
+
+let basket, candy, score, gameOver, animFrameId;
+
+function initGame() {
+    basket = { x: 170, y: 360, width: 60, height: 20, speed: 7 };
+    candy = { x: Math.random() * 380, y: 0, radius: 10, speed: 3 };
+    score = 0;
+    gameOver = false;
+    overlay.classList.remove("show");
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    update();
+}
+
+// Controls
+const keys = {};
+document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        keys[e.key] = true;
+    }
+});
+document.addEventListener("keyup", (e) => { keys[e.key] = false; });
+
+restartBtn.addEventListener("click", initGame);
+
+function drawBasket() {
+    ctx.fillStyle = "#795548";
+    ctx.beginPath();
+    ctx.roundRect(basket.x, basket.y, basket.width, basket.height, 5);
+    ctx.fill();
+}
+
+function drawCandy() {
+    ctx.beginPath();
+    ctx.arc(candy.x, candy.y, candy.radius, 0, Math.PI * 2);
+    ctx.fillStyle = "#e53935";
+    ctx.fill();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.closePath();
+}
+
+function update() {
+    if (gameOver) return;
+
+    // Move basket smoothly
+    if (keys["ArrowLeft"] && basket.x > 0) basket.x -= basket.speed;
+    if (keys["ArrowRight"] && basket.x < canvas.width - basket.width) basket.x += basket.speed;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawBasket();
+    drawCandy();
+
+    candy.y += candy.speed;
+
+    // Catch candy
+    if (
+        candy.y + candy.radius >= basket.y &&
+        candy.x > basket.x &&
+        candy.x < basket.x + basket.width
+    ) {
+        score++;
+        candy.y = 0;
+        candy.x = Math.random() * 380;
+        candy.speed += 0.1; // slight speed increase per catch
+    }
+
+    // Miss candy
+    if (candy.y > canvas.height) {
+        gameOver = true;
+        finalScoreEl.textContent = "Score: " + score;
+        overlay.classList.add("show");
+        return;
+    }
+
+    // Score
+    ctx.fillStyle = "#333";
+    ctx.font = "bold 16px Arial";
+    ctx.fillText("Score: " + score, 10, 24);
+
+    animFrameId = requestAnimationFrame(update);
+}
+
+initGame();
+</script>
+
+</body>
+</html>
